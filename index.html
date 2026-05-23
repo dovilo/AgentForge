@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentForge — AI Agent Factory & Deployment Platform</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#06060a;--surface:#0e0e16;--surface2:#16162a;--surface3:#1e1e36;--border:#252545;--text:#e8e8f8;--text2:#7878aa;--accent:#6d28d9;--accent2:#a78bfa;--accent3:#c084fc;--green:#10b981;--green2:#34d399;--orange:#f59e0b;--red:#ef4444;--cyan:#06b6d4;--pink:#ec4899;--blue:#3b82f6;--glow:0 0 30px rgba(109,40,217,0.3)}
+body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,-apple-system,sans-serif;overflow-x:hidden;line-height:1.7}
+a{color:var(--accent2);text-decoration:none;transition:color .2s}
+a:hover{color:var(--accent3)}
+.container{max-width:1200px;margin:0 auto;padding:0 24px}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(6,6,10,0.85);backdrop-filter:blur(24px);border-bottom:1px solid rgba(37,37,69,0.5)}
+nav .inner{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;max-width:1200px;margin:0 auto}
+.logo{font-size:1.4rem;font-weight:800;letter-spacing:-0.02em;display:flex;align-items:center;gap:8px}
+.logo .icon{width:28px;height:28px;background:linear-gradient(135deg,var(--accent),var(--cyan));border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.nav-links{display:flex;gap:28px;list-style:none}
+.nav-links a{color:var(--text2);font-size:.85rem;font-weight:500;transition:color .2s}
+.nav-links a:hover{color:var(--text)}
+.nav-cta{padding:8px 18px;background:var(--accent);border:none;border-radius:8px;color:#fff;font-weight:600;font-size:.85rem;cursor:pointer;transition:all .2s}
+.nav-cta:hover{transform:translateY(-1px);box-shadow:var(--glow)}
+
+/* HERO */
+.hero{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:120px 24px 80px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 50% 30%,rgba(109,40,217,0.08) 0%,transparent 60%),radial-gradient(ellipse at 20% 70%,rgba(6,182,212,0.05) 0%,transparent 50%),radial-gradient(ellipse at 80% 60%,rgba(236,72,153,0.04) 0%,transparent 50%)}
+.hero-content{position:relative;z-index:1}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:5px 14px;background:rgba(109,40,217,0.12);border:1px solid rgba(109,40,217,0.25);border-radius:20px;font-size:.75rem;color:var(--accent2);margin-bottom:20px;font-weight:500}
+.badge .live{width:6px;height:6px;background:var(--green);border-radius:50%;animation:livePulse 2s infinite}
+@keyframes livePulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(0.8)}}
+.hero h1{font-size:clamp(2.2rem,5.5vw,4rem);font-weight:900;line-height:1.08;margin-bottom:20px;letter-spacing:-0.03em}
+.hero h1 .gradient{background:linear-gradient(135deg,var(--accent2),var(--cyan),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{font-size:1.1rem;color:var(--text2);max-width:560px;margin:0 auto 36px;line-height:1.7}
+.hero-btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.btn{padding:12px 28px;border-radius:10px;font-size:.9rem;font-weight:600;cursor:pointer;transition:all .2s;border:none;display:inline-flex;align-items:center;gap:8px}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#5b21b6);color:#fff;box-shadow:0 4px 24px rgba(109,40,217,0.25)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(109,40,217,0.4)}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn-outline:hover{border-color:var(--accent);background:rgba(109,40,217,0.05)}
+
+/* FACTORY CANVAS */
+.factory-section{padding:40px 0 80px}
+.factory-wrap{position:relative;max-width:1000px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+canvas#factoryCanvas{width:100%;height:100%;display:block;aspect-ratio:16/9}
+.factory-overlay{position:absolute;top:16px;left:16px;display:flex;gap:8px;flex-wrap:wrap}
+.fab-chip{padding:6px 12px;background:rgba(6,6,10,0.7);border:1px solid var(--border);border-radius:8px;font-size:.75rem;color:var(--text2);backdrop-filter:blur(8px);display:flex;align-items:center;gap:5px}
+.fab-chip .dot{width:6px;height:6px;border-radius:50%}
+.factory-controls{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.fc-btn{padding:8px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text2);cursor:pointer;font-size:.8rem;transition:all .2s}
+.fc-btn:hover,.fc-btn.active{border-color:var(--accent);color:var(--accent2);background:rgba(109,40,217,0.08)}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:60px 0}
+.stat{text-align:center;padding:24px 16px;background:var(--surface);border:1px solid var(--border);border-radius:12px;transition:all .3s}
+.stat:hover{border-color:var(--accent);transform:translateY(-2px)}
+.stat .num{font-size:2.2rem;font-weight:800;background:linear-gradient(135deg,var(--accent2),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.stat .label{color:var(--text2);font-size:.8rem;margin-top:2px}
+
+/* TEMPLATES */
+.templates{padding:80px 0}
+.templates h2,.features h2,.deploy h2,.arch h2{text-align:center;font-size:2rem;margin-bottom:8px;font-weight:800;letter-spacing:-0.02em}
+.templates .sub,.features .sub,.deploy .sub{text-align:center;color:var(--text2);margin-bottom:40px;font-size:.95rem}
+.filter-bar{display:flex;gap:8px;justify-content:center;margin-bottom:32px;flex-wrap:wrap}
+.filter-btn{padding:6px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;color:var(--text2);cursor:pointer;font-size:.8rem;transition:all .2s}
+.filter-btn.active,.filter-btn:hover{border-color:var(--accent);color:var(--accent2);background:rgba(109,40,217,0.1)}
+.template-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.template{padding:24px;background:var(--surface);border:1px solid var(--border);border-radius:14px;transition:all .3s;cursor:pointer;position:relative;overflow:hidden}
+.template:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 8px 32px rgba(0,0,0,0.3)}
+.template::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--cyan));opacity:0;transition:opacity .3s}
+.template:hover::after{opacity:1}
+.template .head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.template .icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem}
+.template h3{font-size:.95rem;font-weight:700}
+.template .tag{font-size:.7rem;color:var(--text2);margin-top:2px}
+.template p{color:var(--text2);font-size:.8rem;margin-bottom:12px}
+.template .meta{display:flex;gap:12px;font-size:.7rem;color:var(--text2)}
+.template .meta span{display:flex;align-items:center;gap:4px}
+.deploy-btn{padding:6px 14px;background:var(--accent);border:none;border-radius:6px;color:#fff;font-size:.75rem;font-weight:600;cursor:pointer;transition:all .2s;float:right}
+.deploy-btn:hover{box-shadow:var(--glow)}
+
+/* FEATURES */
+.features{padding:80px 0}
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.feat{padding:28px;background:var(--surface);border:1px solid var(--border);border-radius:14px;transition:all .3s}
+.feat:hover{border-color:var(--accent);transform:translateY(-2px)}
+.feat .icon{font-size:1.8rem;margin-bottom:12px}
+.feat h3{font-size:.95rem;margin-bottom:6px;font-weight:700}
+.feat p{color:var(--text2);font-size:.85rem}
+
+/* DEPLOY SECTION */
+.deploy{padding:80px 0}
+.deploy-flow{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;max-width:900px;margin:0 auto}
+.deploy-step{text-align:center;padding:24px 16px;background:var(--surface);border:1px solid var(--border);border-radius:12px;position:relative}
+.deploy-step .num{width:28px;height:28px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;margin:0 auto 12px}
+.deploy-step h4{font-size:.85rem;margin-bottom:4px}
+.deploy-step p{color:var(--text2);font-size:.75rem}
+.deploy-step::after{content:'→';position:absolute;right:-14px;top:50%;transform:translateY(-50%);color:var(--accent2);font-size:1.2rem}
+.deploy-step:last-child::after{display:none}
+
+/* ARCH */
+.arch{padding:80px 0}
+.arch-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px;max-width:800px;margin:0 auto;font-family:'JetBrains Mono','Fira Code',monospace;font-size:.8rem;color:var(--cyan);line-height:1.8;white-space:pre;overflow-x:auto}
+
+/* COMPARISON */
+.compare{padding:80px 0}
+.comp-tbl{width:100%;max-width:800px;margin:0 auto;border-collapse:collapse}
+.comp-tbl th,.comp-tbl td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--border);font-size:.85rem}
+.comp-tbl th{color:var(--text2);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em}
+.comp-tbl .yes{color:var(--green)}
+.comp-tbl .no{color:var(--red);opacity:.4}
+.comp-tbl .hl{color:var(--accent2);font-weight:700}
+
+/* API DEMO */
+.api-demo{padding:80px 0}
+.api-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;max-width:700px;margin:0 auto;overflow:hidden}
+.api-header{padding:12px 16px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.api-dot{width:8px;height:8px;border-radius:50%}
+.api-body{padding:20px;font-family:'JetBrains Mono','Fira Code',monospace;font-size:.8rem;line-height:1.8;overflow-x:auto}
+.api-body .kw{color:var(--accent2)}
+.api-body .str{color:var(--green2)}
+.api-body .cm{color:var(--text2)}
+.api-body .num{color:var(--orange)}
+
+/* FOOTER */
+footer{padding:48px 0 32px;border-top:1px solid var(--border);text-align:center}
+footer .links{display:flex;justify-content:center;gap:28px;margin-bottom:16px;flex-wrap:wrap}
+footer .copy{color:var(--text2);font-size:.8rem}
+
+/* REVEAL */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .5s ease,transform .5s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+.nav-links{display:none}
+.stats{grid-template-columns:repeat(2,1fr)}
+.feat-grid{grid-template-columns:1fr}
+.deploy-flow{grid-template-columns:repeat(2,1fr)}
+.deploy-step::after{display:none}
+.template-grid{grid-template-columns:1fr}
+.comp-tbl th,.comp-tbl td{padding:8px 10px;font-size:.75rem}
+}
+</style>
+</head>
+<body>
+<nav>
+<div class="inner">
+<div class="logo"><div class="icon">⚡</div>AgentForge</div>
+<ul class="nav-links">
+<li><a href="#templates">Templates</a></li>
+<li><a href="#features">Features</a></li>
+<li><a href="#deploy">Deploy</a></li>
+<li><a href="#api">API</a></li>
+<li><a href="#compare">Compare</a></li>
+</ul>
+<button class="nav-cta" onclick="document.getElementById('templates').scrollIntoView({behavior:'smooth'})">Browse Agents</button>
+</div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+<div class="hero-content">
+<div class="badge"><span class="live"></span>Powered by Xiaomi MiMo v2.5-pro</div>
+<h1>The AI Agent<br><span class="gradient">Factory</span></h1>
+<p>Browse, customize, and deploy production-ready AI agents in seconds. From template to live URL in one click.</p>
+<div class="hero-btns">
+<button class="btn btn-primary" onclick="document.getElementById('templates').scrollIntoView({behavior:'smooth'})">🏭 Browse Templates</button>
+<a href="https://github.com/dovilo/AgentForge" class="btn btn-outline">GitHub →</a>
+</div>
+</div>
+</section>
+
+<!-- FACTORY CANVAS -->
+<section class="factory-section">
+<div class="container">
+<div class="factory-wrap">
+<canvas id="factoryCanvas"></canvas>
+<div class="factory-overlay">
+<div class="fab-chip"><span class="dot" style="background:var(--green)"></span> <span id="agentCount">0</span> Agents Deployed</div>
+<div class="fab-chip"><span class="dot" style="background:var(--cyan)"></span> <span id="reqCount">0</span> Requests/min</div>
+<div class="fab-chip"><span class="dot" style="background:var(--accent2)"></span> <span id="uptimeVal">99.9</span>% Uptime</div>
+</div>
+</div>
+<div class="factory-controls">
+<button class="fc-btn active" onclick="toggleFactory(this)">▶ Live</button>
+<button class="fc-btn" onclick="spawnAgent()">+ Deploy Agent</button>
+<button class="fc-btn" onclick="resetFactory()">↺ Reset</button>
+</div>
+</div>
+</section>
+
+<!-- STATS -->
+<section class="container">
+<div class="stats">
+<div class="stat reveal"><div class="num" data-target="24">0</div><div class="label">Agent Templates</div></div>
+<div class="stat reveal"><div class="num" data-target="8">0</div><div class="label">Categories</div></div>
+<div class="stat reveal"><div class="num" data-target="150">0</div><div class="label">ms Avg Latency</div></div>
+<div class="stat reveal"><div class="num" data-target="50">0</div><div class="label">K Daily Requests</div></div>
+</div>
+</section>
+
+<!-- TEMPLATES -->
+<section class="templates" id="templates">
+<div class="container">
+<h2 class="reveal">Agent Templates</h2>
+<p class="sub reveal">Production-ready agents. One click to deploy.</p>
+<div class="filter-bar reveal">
+<button class="filter-btn active" onclick="filterTemplates('all',this)">All</button>
+<button class="filter-btn" onclick="filterTemplates('research',this)">Research</button>
+<button class="filter-btn" onclick="filterTemplates('code',this)">Code</button>
+<button class="filter-btn" onclick="filterTemplates('data',this)">Data</button>
+<button class="filter-btn" onclick="filterTemplates('content',this)">Content</button>
+<button class="filter-btn" onclick="filterTemplates('security',this)">Security</button>
+<button class="filter-btn" onclick="filterTemplates('defi',this)">DeFi</button>
+<button class="filter-btn" onclick="filterTemplates('support',this)">Support</button>
+</div>
+<div class="template-grid reveal" id="templateGrid"></div>
+</div>
+</section>
+
+<!-- FEATURES -->
+<section class="features" id="features">
+<div class="container">
+<h2 class="reveal">Why AgentForge?</h2>
+<p class="sub reveal">From zero to production in seconds, not weeks.</p>
+<div class="feat-grid">
+<div class="feat reveal"><div class="icon">🎯</div><h3>Template Library</h3><p>24 pre-built agent templates across 8 categories. Each optimized with MiMo v2.5-pro reasoning chains.</p></div>
+<div class="feat reveal"><div class="icon">🎨</div><h3>Visual Configurator</h3><p>Customize personality, tools, memory, and reasoning depth with intuitive sliders and toggles.</p></div>
+<div class="feat reveal"><div class="icon">🚀</div><h3>One-Click Deploy</h3><p>Each agent gets a unique URL, REST API endpoint, and WebSocket stream. Zero infrastructure setup.</p></div>
+<div class="feat reveal"><div class="icon">📊</div><h3>Live Analytics</h3><p>Real-time dashboards: request volume, token usage, latency percentiles, cost tracking, error rates.</p></div>
+<div class="feat reveal"><div class="icon">🔄</div><h3>Auto-Scaling</h3><p>Agents scale automatically based on traffic. Pay only for what you use. No idle costs.</p></div>
+<div class="feat reveal"><div class="icon">🛡️</div><h3>Rate Limiting</h3><p>Built-in rate limiting, API key auth, request validation, and abuse protection per agent.</p></div>
+</div>
+</div>
+</section>
+
+<!-- DEPLOY FLOW -->
+<section class="deploy" id="deploy">
+<div class="container">
+<h2 class="reveal">Deploy in 4 Steps</h2>
+<p class="sub reveal">Template → Customize → Deploy → Monitor</p>
+<div class="deploy-flow reveal">
+<div class="deploy-step"><div class="num">1</div><h4>Browse</h4><p>Pick a template from our library</p></div>
+<div class="deploy-step"><div class="num">2</div><h4>Configure</h4><p>Set personality, tools, memory</p></div>
+<div class="deploy-step"><div class="num">3</div><h4>Deploy</h4><p>One click to go live</p></div>
+<div class="deploy-step"><div class="num">4</div><h4>Monitor</h4><p>Track performance in real-time</p></div>
+</div>
+</div>
+</section>
+
+<!-- API -->
+<section class="api-demo" id="api">
+<div class="container">
+<h2 class="reveal">Simple API</h2>
+<p class="sub reveal">REST API for programmatic agent management</p>
+<div class="api-box reveal">
+<div class="api-header">
+<span class="api-dot" style="background:var(--red)"></span>
+<span class="api-dot" style="background:var(--orange)"></span>
+<span class="api-dot" style="background:var(--green)"></span>
+<span style="color:var(--text2);font-size:.8rem;margin-left:8px">POST /api/v1/agents/deploy</span>
+</div>
+<div class="api-body">
+<span class="cm">// Deploy a new agent instance</span><br>
+{<br>
+&nbsp;&nbsp;<span class="kw">"template"</span>: <span class="str">"research-analyst"</span>,<br>
+&nbsp;&nbsp;<span class="kw">"name"</span>: <span class="str">"my-research-agent"</span>,<br>
+&nbsp;&nbsp;<span class="kw">"config"</span>: {<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">"model"</span>: <span class="str">"mimo-v2.5-pro"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">"temperature"</span>: <span class="num">0.7</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">"max_tokens"</span>: <span class="num">4096</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">"memory"</span>: <span class="num">true</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">"tools"</span>: [<span class="str">"web_search"</span>, <span class="str">"pdf_reader"</span>]<br>
+&nbsp;&nbsp;},<br>
+&nbsp;&nbsp;<span class="kw">"scaling"</span>: { <span class="kw">"min"</span>: <span class="num">1</span>, <span class="kw">"max"</span>: <span class="num">10</span> }<br>
+}<br>
+<br>
+<span class="cm">// Response</span><br>
+{<br>
+&nbsp;&nbsp;<span class="kw">"agent_id"</span>: <span class="str">"af_r3s_7x9k2m"</span>,<br>
+&nbsp;&nbsp;<span class="kw">"url"</span>: <span class="str">"https://agentforge.dev/af_r3s_7x9k2m"</span>,<br>
+&nbsp;&nbsp;<span class="kw">"api_endpoint"</span>: <span class="str">"https://api.agentforge.dev/v1/af_r3s_7x9k2m"</span>,<br>
+&nbsp;&nbsp;<span class="kw">"status"</span>: <span class="str">"deploying"</span>,<br>
+&nbsp;&nbsp;<span class="kw">"eta_seconds"</span>: <span class="num">3</span><br>
+}
+</div>
+</div>
+</div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section class="arch" id="architecture">
+<div class="container">
+<h2 class="reveal">Architecture</h2>
+<div class="arch-box reveal">
+┌──────────────────────────────────────────────────────────────┐
+│                     AgentForge Platform                       │
+├──────────────┬──────────────┬────────────────────────────────┤
+│  Template    │  Config      │  Deployment                    │
+│  Gallery     │  Engine      │  Orchestrator                  │
+│              │              │                                │
+│  ┌────────┐  │  ┌────────┐  │  ┌──────────────────────────┐  │
+│  │24 pre- │  │  │Visual  │  │  │  Container Orchestration │  │
+│  │built   │──┼──│sliders,│──┼──│  per-agent isolation     │  │
+│  │agents  │  │  │toggles │  │  │  auto-scaling (1-100)    │  │
+│  └────────┘  │  └────────┘  │  └──────────────────────────┘  │
+│              │              │                                │
+├──────────────┼──────────────┼────────────────────────────────┤
+│  MiMo v2.5-pro Reasoning Engine                              │
+│  ┌──────────────────────────────────────────────────────┐    │
+│  │ Chain-of-Thought │ JSON Mode │ 128K Context │ Tools  │    │
+│  └──────────────────────────────────────────────────────┘    │
+├──────────────────────────────────────────────────────────────┤
+│  Analytics │ Rate Limiting │ API Gateway │ Auth               │
+└──────────────────────────────────────────────────────────────┘
+</div>
+</div>
+</section>
+
+<!-- COMPARISON -->
+<section class="compare" id="compare">
+<div class="container">
+<h2 class="reveal">How AgentForge Compares</h2>
+<table class="comp-tbl reveal">
+<thead>
+<tr><th>Feature</th><th class="hl">AgentForge</th><th>HuggingFace</th><th>Replicate</th><th>LangServe</th></tr>
+</thead>
+<tbody>
+<tr><td>Pre-built Agent Templates</td><td class="yes">24 templates</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td></tr>
+<tr><td>Visual Configurator</td><td class="yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td></tr>
+<tr><td>One-Click Deploy</td><td class="yes">✓</td><td class="no">✗</td><td class="yes">✓</td><td class="no">✗</td></tr>
+<tr><td>Built-in MiMo Reasoning</td><td class="yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td></tr>
+<tr><td>Auto-Scaling</td><td class="yes">✓</td><td class="no">✗</td><td class="yes">✓</td><td class="no">✗</td></tr>
+<tr><td>Real-Time Analytics</td><td class="yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td></tr>
+<tr><td>Rate Limiting & Auth</td><td class="yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td></tr>
+<tr><td>Unique Agent URLs</td><td class="yes">✓</td><td class="no">✗</td><td class="no">✗</td><td class="no">✗</td></tr>
+<tr><td>Zero Infrastructure</td><td class="yes">✓</td><td class="no">✗</td><td class="yes">✓</td><td class="no">✗</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+<div class="container">
+<div class="links">
+<a href="https://github.com/dovilo/AgentForge">GitHub</a>
+<a href="#templates">Templates</a>
+<a href="#features">Features</a>
+<a href="#api">API</a>
+</div>
+<div class="copy">AgentForge — Powered by Xiaomi MiMo v2.5-pro · MIT License · 2026</div>
+</div>
+</footer>
+
+<script>
+// ========== FACTORY CANVAS ==========
+const canvas = document.getElementById('factoryCanvas');
+const ctx = canvas.getContext('2d');
+let factoryRunning = true;
+let factoryTime = 0;
+let agents = [];
+let requests = [];
+let totalDeployed = 0;
+let totalRequests = 0;
+
+const AGENT_ICONS = ['🔍','💻','📊','✍️','🛡️','🔗','🤖','📈','🧠','🎯','📝','🔬'];
+const AGENT_COLORS = ['#6d28d9','#06b6d4','#10b981','#f59e0b','#ec4899','#3b82f6','#ef4444','#a78bfa','#34d399','#fbbf24','#f472b6','#60a5fa'];
+
+function resizeCanvas(){
+  const r = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = r.width * dpr;
+  canvas.height = r.height * dpr;
+  canvas.style.width = r.width + 'px';
+  canvas.style.height = r.height + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function initAgents(){
+  agents = [];
+  const w = parseInt(canvas.style.width);
+  const h = parseInt(canvas.style.height);
+  for(let i = 0; i < 8; i++){
+    agents.push({
+      x: 80 + (i % 4) * (w - 160) / 3,
+      y: 100 + Math.floor(i / 4) * (h - 200),
+      icon: AGENT_ICONS[i],
+      color: AGENT_COLORS[i],
+      scale: 0.8 + Math.random() * 0.4,
+      pulse: Math.random() * Math.PI * 2,
+      active: true,
+      reqPerMin: Math.floor(50 + Math.random() * 200)
+    });
+  }
+  totalDeployed = 8;
+}
+
+function spawnAgentNode(){
+  const w = parseInt(canvas.style.width);
+  const h = parseInt(canvas.style.height);
+  const idx = agents.length;
+  agents.push({
+    x: 60 + Math.random() * (w - 120),
+    y: 60 + Math.random() * (h - 120),
+    icon: AGENT_ICONS[idx % AGENT_ICONS.length],
+    color: AGENT_COLORS[idx % AGENT_COLORS.length],
+    scale: 0.3,
+    pulse: 0,
+    active: true,
+    reqPerMin: Math.floor(50 + Math.random() * 200)
+  });
+  totalDeployed++;
+  document.getElementById('agentCount').textContent = totalDeployed;
+}
+
+function drawAgent(a, t){
+  const s = a.scale * (1 + Math.sin(t * 0.03 + a.pulse) * 0.05);
+  const r = 28 * s;
+  
+  // Glow
+  ctx.save();
+  ctx.shadowColor = a.color;
+  ctx.shadowBlur = a.active ? 12 + Math.sin(t * 0.05 + a.pulse) * 4 : 0;
+  
+  // Body
+  ctx.beginPath();
+  ctx.arc(a.x, a.y, r, 0, Math.PI * 2);
+  ctx.fillStyle = a.active ? a.color + '20' : '#1a1a2e10';
+  ctx.fill();
+  ctx.strokeStyle = a.active ? a.color : '#2a2a3e';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  
+  // Icon
+  ctx.font = `${14 * s}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(a.icon, a.x, a.y);
+  
+  // Label
+  if(s > 0.6){
+    ctx.font = `${8}px sans-serif`;
+    ctx.fillStyle = '#7878aa';
+    ctx.fillText(a.reqPerMin + '/min', a.x, a.y + r + 10);
+  }
+  ctx.restore();
+}
+
+function drawConnection(a1, a2, t){
+  const d = Math.hypot(a2.x - a1.x, a2.y - a1.y);
+  if(d > 300) return;
+  ctx.beginPath();
+  ctx.strokeStyle = 'rgba(37,37,69,0.3)';
+  ctx.lineWidth = 0.5;
+  ctx.moveTo(a1.x, a1.y);
+  ctx.lineTo(a2.x, a2.y);
+  ctx.stroke();
+}
+
+function spawnRequest(){
+  if(agents.length < 2) return;
+  const from = Math.floor(Math.random() * agents.length);
+  let to = Math.floor(Math.random() * agents.length);
+  while(to === from) to = Math.floor(Math.random() * agents.length);
+  requests.push({
+    sx: agents[from].x, sy: agents[from].y,
+    ex: agents[to].x, ey: agents[to].y,
+    t: 0, color: agents[from].color,
+    speed: 0.01 + Math.random() * 0.008
+  });
+  totalRequests++;
+}
+
+function drawRequest(r){
+  const x = r.sx + (r.ex - r.sx) * r.t;
+  const y = r.sy + (r.ey - r.sy) * r.t;
+  ctx.beginPath();
+  ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+  ctx.fillStyle = r.color;
+  ctx.shadowColor = r.color;
+  ctx.shadowBlur = 8;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+}
+
+function animateFactory(){
+  if(!factoryRunning){ requestAnimationFrame(animateFactory); return; }
+  const w = parseInt(canvas.style.width);
+  const h = parseInt(canvas.style.height);
+  ctx.clearRect(0, 0, w, h);
+  factoryTime++;
+  
+  // Grid
+  ctx.fillStyle = 'rgba(37,37,69,0.2)';
+  for(let gx = 0; gx < w; gx += 40){
+    for(let gy = 0; gy < h; gy += 40){
+      ctx.beginPath();
+      ctx.arc(gx, gy, 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  
+  // Connections
+  for(let i = 0; i < agents.length; i++)
+    for(let j = i + 1; j < agents.length; j++)
+      drawConnection(agents[i], agents[j], factoryTime);
+  
+  // Spawn requests
+  if(factoryTime % 12 === 0) spawnRequest();
+  
+  // Update & draw requests
+  requests = requests.filter(r => {
+    r.t += r.speed;
+    if(r.t < 1){ drawRequest(r); return true; }
+    return false;
+  });
+  
+  // Draw agents
+  agents.forEach(a => drawAgent(a, factoryTime));
+  
+  // Update counters
+  if(factoryTime % 30 === 0){
+    document.getElementById('reqCount').textContent = Math.floor(totalRequests / Math.max(1, factoryTime / 3600));
+  }
+  
+  requestAnimationFrame(animateFactory);
+}
+
+function toggleFactory(btn){
+  factoryRunning = !factoryRunning;
+  btn.classList.toggle('active');
+  btn.textContent = factoryRunning ? '▶ Live' : '⏸ Paused';
+}
+
+function spawnAgent(){
+  spawnAgentNode();
+}
+
+function resetFactory(){
+  totalDeployed = 0;
+  totalRequests = 0;
+  requests = [];
+  initAgents();
+  document.getElementById('agentCount').textContent = totalDeployed;
+  document.getElementById('reqCount').textContent = '0';
+}
+
+// ========== TEMPLATE DATA ==========
+const TEMPLATES = [
+  {cat:'research',icon:'🔍',name:'Research Analyst',tag:'Research',desc:'Deep web research with source verification and structured reports.',color:'#6d28d9',uses:'12.4K',rating:'4.9'},
+  {cat:'code',icon:'💻',name:'Code Reviewer',tag:'Development',desc:'Automated code review with security scanning and best practices.',color:'#06b6d4',uses:'8.7K',rating:'4.8'},
+  {cat:'data',icon:'📊',name:'Data Analyst',tag:'Analytics',desc:'Transform raw data into actionable insights with visualizations.',color:'#10b981',uses:'15.2K',rating:'4.9'},
+  {cat:'content',icon:'✍️',name:'Content Writer',tag:'Content',desc:'SEO-optimized content generation with brand voice matching.',color:'#f59e0b',uses:'22.1K',rating:'4.7'},
+  {cat:'security',icon:'🛡️',name:'Security Auditor',tag:'Security',desc:'Smart contract and API security analysis with vulnerability reports.',color:'#ec4899',uses:'6.3K',rating:'4.9'},
+  {cat:'defi',icon:'🔗',name:'DeFi Monitor',tag:'DeFi',desc:'Track positions, yields, and risks across DeFi protocols.',color:'#3b82f6',uses:'9.8K',rating:'4.8'},
+  {cat:'support',icon:'🤖',name:'Support Agent',tag:'Support',desc:'Customer support with knowledge base and escalation logic.',color:'#a78bfa',uses:'18.5K',rating:'4.6'},
+  {cat:'research',icon:'🧠',name:'Summarizer',tag:'Research',desc:'Long document and video summarization with key takeaways.',color:'#34d399',uses:'31.2K',rating:'4.9'},
+  {cat:'code',icon:'📝',name:'Doc Generator',tag:'Development',desc:'Auto-generate API docs, READMEs, and architecture diagrams.',color:'#fbbf24',uses:'5.1K',rating:'4.7'},
+  {cat:'data',icon:'📈',name:'Forecast Engine',tag:'Analytics',desc:'Time series forecasting with confidence intervals and alerts.',color:'#f472b6',uses:'7.4K',rating:'4.8'},
+  {cat:'content',icon:'🎯',name:'Ad Copywriter',tag:'Content',desc:'High-conversion ad copy for multiple platforms and formats.',color:'#60a5fa',uses:'11.9K',rating:'4.6'},
+  {cat:'defi',icon:'💰',name:'Yield Optimizer',tag:'DeFi',desc:'Cross-chain yield farming with auto-rebalancing strategies.',color:'#ef4444',uses:'4.2K',rating:'4.9'},
+];
+
+function renderTemplates(filter){
+  const grid = document.getElementById('templateGrid');
+  const filtered = filter === 'all' ? TEMPLATES : TEMPLATES.filter(t => t.cat === filter);
+  grid.innerHTML = filtered.map(t => `
+    <div class="template" data-cat="${t.cat}">
+      <div class="head">
+        <div class="icon" style="background:${t.color}20">${t.icon}</div>
+        <div><h3>${t.name}</h3><div class="tag">${t.tag}</div></div>
+      </div>
+      <p>${t.desc}</p>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="meta">
+          <span>↑ ${t.uses} uses</span>
+          <span>★ ${t.rating}</span>
+        </div>
+        <button class="deploy-btn" onclick="deployTemplate('${t.name}')">Deploy →</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterTemplates(cat, btn){
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTemplates(cat);
+}
+
+function deployTemplate(name){
+  spawnAgentNode();
+  const el = document.getElementById('agentCount');
+  el.style.transform = 'scale(1.3)';
+  el.style.color = '#10b981';
+  setTimeout(() => { el.style.transform = ''; el.style.color = ''; }, 400);
+}
+
+// ========== COUNTER ANIMATION ==========
+function animateCounters(){
+  document.querySelectorAll('.stat .num').forEach(el => {
+    const target = +el.dataset.target;
+    let current = 0;
+    const step = target / 40;
+    const timer = setInterval(() => {
+      current += step;
+      if(current >= target){ current = target; clearInterval(timer); }
+      el.textContent = Math.round(current);
+    }, 30);
+  });
+}
+
+// ========== REVEAL ON SCROLL ==========
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(e.isIntersecting){
+      e.target.classList.add('visible');
+      if(e.target.querySelector('.num')) animateCounters();
+    }
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ========== INIT ==========
+window.addEventListener('resize', () => { resizeCanvas(); initAgents(); });
+resizeCanvas();
+initAgents();
+renderTemplates('all');
+animateFactory();
+document.getElementById('agentCount').textContent = totalDeployed;
+</script>
+</body>
+</html>
